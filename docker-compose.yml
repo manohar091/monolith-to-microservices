@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # Original Monolith (for comparison)
+  monolith:
+    build: ./monolith
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./monolith:/app
+      - /app/node_modules
+
+  # User Microservice
+  user-service:
+    build: ./user-service
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./user-service:/app
+      - /app/node_modules
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Updated Monolith (uses User Service)
+  updated-monolith:
+    build: ./updated-monolith
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_ENV=development
+      - USER_SERVICE_URL=http://user-service:3001
+    volumes:
+      - ./updated-monolith:/app
+      - /app/node_modules
+    depends_on:
+      - user-service
+
+networks:
+  default:
+    driver: bridge
